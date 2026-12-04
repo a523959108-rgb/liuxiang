@@ -1,0 +1,17 @@
+data/
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+build/
+dist/
+*.spec
+*.app/
+*.dmg
+*.zip
+*.sqlite3*
+*.log
+*.pem
+*.key
+*.p12
+.env*

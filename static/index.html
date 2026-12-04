@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark"><title>流向 · 代理流量账本</title>
+  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head>
+<body>
+<header class="appbar">
+  <div class="appbar-row">
+    <a class="brand" href="/" aria-label="流向首页"><svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5"/><path d="M7 14.5V5.5M4.5 8 7 5.5 9.5 8M13 5.5v9M10.5 12l2.5 2.5 2.5-2.5"/></svg><span>流向</span></a>
+    <nav class="sections" aria-label="页面分区">
+      <a class="nav active" href="#overview">概览</a>
+      <a class="nav" href="#ranking">流量去向</a>
+      <a class="nav" href="#connections">实时连接</a>
+    </nav>
+    <div class="source" aria-label="数据来源">
+      <span class="dot" id="source-dot" aria-hidden="true"></span>
+      <span class="status" id="connection-status" role="status">正在连接…</span>
+      <span class="source-meta"><span>Clash Verge</span><span id="source-version">正在识别内核</span><span id="source-status">等待连接</span></span>
+    </div>
+    <a id="export" class="button" href="/api/export"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.75 7.5 8 10.75l3.25-3.25M3 13.5h10"/></svg>导出 CSV</a>
+  </div>
+  <section class="toolbar" aria-label="统计筛选">
+    <div class="segmented" id="scopes" role="group" aria-label="出口类型"><button class="selected" data-scope="proxy" aria-pressed="true">代理</button><button data-scope="direct" aria-pressed="false">直连</button><button data-scope="all" aria-pressed="false">全部已归因</button></div>
+    <div class="period-filter"><label for="period">范围</label><select id="period"><option value="today">今天</option><option value="24h">最近 24 小时</option><option value="7d">最近 7 天</option><option value="30d">最近 30 天</option><option value="all">全部记录 · 90 天内</option></select></div>
+    <label class="searchbox"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m10.25 10.25 3.25 3.25"/></svg><input id="search" type="search" placeholder="搜索域名、应用或节点" aria-label="搜索域名、应用或节点" maxlength="200"></label>
+    <button class="text-button" id="clear-search" hidden>清除筛选</button>
+  </section>
+</header>
+<main id="overview">
+  <div id="error" class="error" role="alert" hidden></div>
+  <p class="filter-note" id="filter-note">代理出口的已归因用量 · 日本时间 UTC+9</p>
+  <section class="stats" aria-label="用量摘要">
+    <div class="stat stat-total"><div class="stat-label" id="total-label">代理总用量</div><div class="stat-value" id="total">—</div><div class="stat-foot" id="total-foot">从采集启动后开始累计</div></div>
+    <div class="stat"><div class="stat-label"><i class="key key-down" aria-hidden="true"></i>下载</div><div class="stat-value" id="download">—</div><div class="stat-foot" id="download-foot">当前筛选内的已归因流量</div></div>
+    <div class="stat"><div class="stat-label"><i class="key key-up" aria-hidden="true"></i>上传</div><div class="stat-value" id="upload">—</div><div class="stat-foot" id="upload-foot">当前筛选内的已归因流量</div></div>
+    <div class="stat"><div class="stat-label">活跃连接</div><div class="stat-value" id="active-count">—</div><div class="stat-foot">当前出口与搜索条件下</div></div>
+    <div class="stat stat-live"><div class="stat-label">内核实时速率</div><div class="stat-value stat-speed" id="live-speed">—</div><div class="stat-foot">含代理和直连，不受筛选影响</div></div>
+  </section>
+  <section class="panel chart-panel" aria-labelledby="trend-title">
+    <div class="panel-head"><div class="panel-title"><h2 id="trend-title">流量趋势</h2><span class="panel-sub" id="chart-subtitle">每分钟的上传与下载</span></div><div class="legend"><span><i class="key key-down"></i>下载</span><span><i class="key key-up"></i>上传</span></div></div>
+    <div class="chart-body">
+      <div class="chart-wrap"><canvas id="chart" aria-label="当前筛选的上传下载流量趋势" role="img"></canvas><div id="chart-empty" class="chart-empty" hidden>正在积累数据，产生流量后这里会出现趋势。</div></div>
+      <aside class="insight" aria-label="流量焦点"><div class="insight-label">排行第一</div><div class="insight-title" id="insight-title">正在寻找流量大户</div><div class="insight-number" id="insight-share">—</div><p id="insight-note">产生流量后，这里会显示当前排行第一的去向。</p></aside>
+    </div>
+  </section>
+  <section class="panel ranking" id="ranking" aria-labelledby="ranking-title">
+    <div class="panel-head"><div class="panel-title"><h2 id="ranking-title">流量去向</h2><span class="panel-sub">点击一项，查看它关联的应用或域名</span></div><div class="panel-tools"><span class="row-count" id="row-count">等待数据</span><div class="segmented compact" id="groups" role="group" aria-label="排行维度"><button class="selected" data-group="domain" aria-pressed="true">域名</button><button data-group="app" aria-pressed="false">应用</button><button data-group="node" aria-pressed="false">代理节点</button></div></div></div>
+    <div class="table-scroll"><table><thead><tr><th class="rank-col">#</th><th id="group-heading">域名</th><th>用量占比</th><th class="num">下载</th><th class="num">上传</th><th class="num">总用量</th></tr></thead><tbody id="ranking-body"><tr><td colspan="6" class="empty">正在读取本机流量…</td></tr></tbody></table></div>
+    <div class="table-footer"><span id="table-note">按总流量排序 · 最多显示 500 项</span><span>搜索会同时筛选图表、排行和连接</span></div>
+  </section>
+  <section class="accounting" aria-label="统计完整性">
+    <div class="accounting-head"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v4M8 4.75v.5"/></svg><strong>统计完整性</strong></div>
+    <p id="accounting-summary">正在核对内核总量与已识别连接…</p>
+    <details><summary>统计口径与限制</summary><p>总量取自 Mihomo 内核的计数器增量；排行来自每 0.5 秒采样的活跃连接增量。已归因代理流量不含直连。未归因部分可能包括短连接和连接结束前的尾部流量，无法判断出口类型，因此不计入代理或直连排行。内核快照不是原子读数，归因量与总量可能存在短暂差异。</p><p>首次启动前、采集器停止期间、断连或电脑休眠期间的流量不补计。重新连接会建立新基线。图表和时间筛选以分钟为精度，滚动区间边界最多相差一分钟。保留最近 90 天，日界线按日本时间（UTC+9）。这不是运营商或机场的计费账单。</p></details>
+  </section>
+  <section class="panel connections" id="connections" aria-labelledby="connections-title">
+    <div class="panel-head"><div class="panel-title"><h2 id="connections-title">实时连接 <span class="count-tag" id="connections-tag">0</span></h2><span class="panel-sub">当前筛选中速率最高的 12 条连接，点击查看链路和规则</span></div><span class="subtle">每 2 秒刷新</span></div>
+    <div class="table-scroll"><table><thead><tr><th>应用 / 目标</th><th>出口</th><th class="num">下载速率</th><th class="num">上传速率</th><th class="num">本连接累计</th></tr></thead><tbody id="connections-body"><tr><td colspan="5" class="empty">等待连接数据…</td></tr></tbody></table></div>
+    <section id="connection-detail" class="detail" hidden aria-label="连接详情"><div class="detail-head"><h3>连接详情</h3><button class="button" id="close-detail">关闭</button></div><dl id="detail-content"></dl><p class="subtle">本连接累计可能包含采集启动前的用量，不计入本次采集的历史统计。</p></section>
+  </section>
+  <footer><span>流向 · 本地代理流量账本 · 仅在本机保存，保留 90 天</span><span id="updated">等待首次采样</span></footer>
+</main>
+</body>
+</html>
